@@ -24,7 +24,7 @@ const applicantReducer = (state, action) => {
     case 'ADD_APPLICANT': {
       const newApplicant = {
         ...action.payload,
-        id: Date.now().toString()
+        id: action.payload.id || Date.now().toString()
       };
       return {
         ...state,
@@ -141,6 +141,56 @@ export const ApplicantProvider = ({ children }) => {
     dispatch({ type: 'ADD_APPLICANT', payload: applicant });
   };
 
+  const addApplicantFromPDF = (parsedData) => {
+    // Analytics data is nested under parsedData.analytics
+    const analytics = parsedData.analytics || {};
+
+    // Generate ID upfront so we can return it
+    const id = Date.now().toString();
+
+    const applicant = {
+      id,
+      name: parsedData.accountHolder || 'Unknown',
+      primaryAccount: {
+        bank: parsedData.bank || 'Unknown Bank',
+        accountNumber: parsedData.accountNumber || 'N/A'
+      },
+      periodAnalyzed: parsedData.period || { start: '', end: '' },
+      uploadedDate: new Date().toISOString().split('T')[0],
+      mode: 'PDF Upload',
+      // Map analytics data to top level
+      monthlyData: analytics.monthlyData || [],
+      kpis: analytics.kpis || {
+        avgBankBalance: 0,
+        avgMonthlyCredits: 0,
+        avgMonthlyDebits: 0,
+        avgMonthlyEMI: 0,
+        chequeReturns: 0,
+        cashDepositsShare: 0
+      },
+      spendBreakdown: analytics.spendBreakdown || {
+        emisAndLoans: 25,
+        essentialLiving: 25,
+        businessExpenses: 20,
+        discretionary: 15,
+        unexplainedTransfers: 15
+      },
+      emiObligations: analytics.emiObligations || [],
+      recurringTransactions: analytics.recurringTransactions || [],
+      circularMovements: analytics.circularMovements || [],
+      foir: analytics.foir || {
+        netMonthlyIncome: 0,
+        totalMonthlyEMI: 0,
+        foirPercentage: 0,
+        status: 'ok'
+      },
+      riskFlags: analytics.riskFlags || [],
+      rawTransactions: parsedData.transactions || []
+    };
+    dispatch({ type: 'ADD_APPLICANT', payload: applicant });
+    return applicant;
+  };
+
   const updateApplicant = (applicant) => {
     dispatch({ type: 'UPDATE_APPLICANT', payload: applicant });
   };
@@ -175,6 +225,7 @@ export const ApplicantProvider = ({ children }) => {
         ...state,
         setCurrentApplicant,
         addApplicant,
+        addApplicantFromPDF,
         updateApplicant,
         deleteApplicant,
         addEMI,
